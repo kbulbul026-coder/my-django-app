@@ -138,3 +138,5 @@ import os
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+# At the bottom of config/settings.py
+GEMINI_API_KEY = "REMOVED_GEMINI_API_KEY"   # ← Paste your key here
