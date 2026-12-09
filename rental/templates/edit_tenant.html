@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Edit Tenant - {{ tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 520px;">
+    <div class="card p-4 shadow-sm border-0">
+        <h3 class="mb-3">Edit Tenant</h3>
+        {% if error %}
+            <div class="alert alert-danger py-2">{{ error }}</div>
+        {% endif %}
+        <form method="POST">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label">किरायेदार का नाम</label>
+                <input type="text" name="name" class="form-control" value="{{ tenant.name }}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">फोन नंबर</label>
+                <input type="text" name="phone" class="form-control" value="{{ tenant.phone }}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">प्रॉपर्टी / कमरा</label>
+                <select name="property" class="form-select" required>
+                    {% for prop in properties %}
+                        <option value="{{ prop.id }}" {% if prop.id == tenant.property_assigned_id %}selected{% endif %}>
+                            {{ prop.property_name }} (₹{{ prop.monthly_rent }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Billing Day (1-28)</label>
+                <input type="number" name="billing_day" class="form-control"
+                       value="{{ tenant.billing_day }}" min="1" max="28" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">एडवांस सिक्योरिटी (₹)</label>
+                <input type="number" name="advance_security" class="form-control"
+                       value="{{ tenant.advance_security }}" step="0.01" min="0" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mb-2">Update Tenant</button>
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary w-100">Cancel</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

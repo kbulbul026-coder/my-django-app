@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_edit %}Edit Property{% else %}Add Property{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 520px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h4 class="mb-3">{% if is_edit %}Edit Property{% else %}Add New Property / Room{% endif %}</h4>
+
+            {% if error %}
+                <div class="alert alert-danger py-2">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Property / Room Name</label>
+                    <input type="text" name="property_name" class="form-control"
+                           value="{% if property %}{{ property.property_name }}{% endif %}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Address</label>
+                    <textarea name="address" class="form-control" rows="2" required>{% if property %}{{ property.address }}{% endif %}</textarea>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Default Monthly Rent (₹)</label>
+                    <input type="number" name="monthly_rent" class="form-control" step="0.01" min="0"
+                           value="{% if property %}{{ property.monthly_rent }}{% endif %}" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mb-2">Save Property</button>
+                <a href="{% url 'property_list' %}" class="btn btn-outline-secondary w-100">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

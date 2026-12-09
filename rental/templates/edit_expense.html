@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Edit Expense{% endblock %}
+
+{% block content %}
+<div class="container my-4" style="max-width: 520px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h4 class="mb-4">खर्च संपादित करें (Edit Expense)</h4>
+
+            {% if error %}
+                <div class="alert alert-danger py-2">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label">तारीख</label>
+                    <input type="date" name="date" class="form-control" value="{{ expense.date|date:'Y-m-d' }}" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">राशि (₹)</label>
+                    <input type="number" name="amount" class="form-control" step="0.01" min="0.01"
+                           value="{{ expense.amount }}" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">श्रेणी</label>
+                    <select name="category" class="form-select" required>
+                        {% for key, label in categories %}
+                            <option value="{{ key }}" {% if expense.category == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">प्रॉपर्टी (Optional)</label>
+                    <select name="property" class="form-select">
+                        <option value="">-- Common / सभी --</option>
+                        {% for prop in properties %}
+                            <option value="{{ prop.id }}" {% if expense.property_id == prop.id %}selected{% endif %}>
+                                {{ prop.property_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">भुगतान विधि</label>
+                    <select name="payment_method" class="form-select">
+                        {% for key, label in payment_methods %}
+                            <option value="{{ key }}" {% if expense.payment_method == key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">विवरण (Optional)</label>
+                    <textarea name="description" class="form-control" rows="2">{{ expense.description }}</textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 mb-2">Update Expense</button>
+                <a href="{% url 'expense_list' %}" class="btn btn-outline-secondary w-100">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

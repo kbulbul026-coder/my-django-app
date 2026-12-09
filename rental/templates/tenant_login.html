@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}Tenant Login Access - {{ tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 500px;">
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+            <h4 class="mb-1">Tenant App Login Access</h4>
+            <p class="text-muted mb-3">
+                <strong>{{ tenant.name }}</strong> — {{ tenant.property_assigned.property_name }} ({{ tenant.phone }})
+            </p>
+
+            {% if error %}
+                <div class="alert alert-danger py-2">{{ error }}</div>
+            {% endif %}
+            {% if success %}
+                <div class="alert alert-success py-2">{{ success }}</div>
+            {% endif %}
+
+            {% if tenant.user %}
+                <div class="alert alert-info py-2">
+                    Linked Username: <strong>{{ tenant.user.username }}</strong>
+                    ({% if tenant.user.is_active %}<span class="text-success">Active</span>{% else %}<span class="text-danger">Disabled</span>{% endif %})
+                </div>
+
+                <form method="POST" class="mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save">
+                    <div class="mb-3">
+                        <label class="form-label">Reset Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Enter new password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Update Password</button>
+                </form>
+
+                <div class="d-flex gap-2 mb-3">
+                    <form method="POST" class="flex-fill">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle_active">
+                        <button type="submit" class="btn btn-outline-warning w-100">
+                            {% if tenant.user.is_active %}Disable Login{% else %}Enable Login{% endif %}
+                        </button>
+                    </form>
+                    <form method="POST" class="flex-fill" onsubmit="return confirm('Unlink and disable this tenant login?')">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="unlink">
+                        <button type="submit" class="btn btn-outline-danger w-100">Unlink Login</button>
+                    </form>
+                </div>
+            {% else %}
+                <form method="POST" class="mb-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save">
+                    <div class="mb-3">
+                        <label class="form-label">Username (e.g. Phone Number)</label>
+                        <input type="text" name="username" class="form-control" value="{{ suggested_username }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Minimum 8 characters" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Create Tenant Login</button>
+                </form>
+            {% endif %}
+
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary w-100">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

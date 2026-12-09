@@ -1,55 +1,107 @@
-<!DOCTYPE html>
-<html lang="hi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tenant Management Dashboard</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
+{% extends 'base.html' %}
+{% block title %}Tenant Management Dashboard{% endblock %}
 
+{% block content %}
 <div class="container my-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <h2 class="mb-0">किराया प्रबंधन डैशबोर्ड</h2>
-        <a href="{% url 'expense_list' %}" class="btn btn-outline-danger btn-sm">खर्च देखें</a>
-        <a href="{% url 'inactive_tenants' %}" class="btn btn-outline-secondary btn-sm ms-2">Previous Tenants</a>
-
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'export_bills_csv' %}" class="btn btn-outline-success btn-sm">Export Bills CSV</a>
+            <a href="{% url 'bulk_generate_bills' %}" class="btn btn-warning btn-sm">Bulk Generate Bills</a>
+        </div>
     </div>
-    
+
     <!-- Summary Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-md-3">
-            <div class="card bg-primary text-white p-3 shadow-sm">
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md">
+            <div class="card bg-primary text-white p-3 shadow-sm h-100">
                 <h6>कुल किरायेदार</h6>
-                <h3>{{ total_tenants }}</h3>
+                <h3 class="mb-0">{{ total_tenants }}</h3>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card bg-success text-white p-3 shadow-sm">
+        <div class="col-6 col-md">
+            <div class="card bg-success text-white p-3 shadow-sm h-100">
                 <h6>कुल जमा</h6>
-                <h3>₹{{ total_collected|floatformat:0 }}</h3>
+                <h3 class="mb-0">₹{{ total_collected|floatformat:0 }}</h3>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card bg-danger text-white p-3 shadow-sm">
+        <div class="col-6 col-md">
+            <div class="card bg-warning text-dark p-3 shadow-sm h-100">
+                <h6>बाकी बकाया (Pending)</h6>
+                <h3 class="mb-0">₹{{ total_pending|floatformat:0 }}</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="card bg-danger text-white p-3 shadow-sm h-100">
                 <h6>कुल खर्च</h6>
-                <h3>₹{{ total_expense|floatformat:0 }}</h3>
+                <h3 class="mb-0">₹{{ total_expense|floatformat:0 }}</h3>
             </div>
         </div>
-        <div class="col-6 col-md-3">
-            <div class="card bg-dark text-white p-3 shadow-sm">
+        <div class="col-12 col-md">
+            <div class="card bg-dark text-white p-3 shadow-sm h-100">
                 <h6>नेट प्रॉफिट</h6>
-                <h3>₹{{ net_profit|floatformat:0 }}</h3>
+                <h3 class="mb-0">₹{{ net_profit|floatformat:0 }}</h3>
             </div>
+        </div>
+    </div>
+
+    <!-- This Month Summary -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="fw-semibold">{{ current_month_label }} Summary:</span>
+            <span>Collected: <strong class="text-success">₹{{ month_collected|floatformat:0 }}</strong></span>
+            <span>Expenses: <strong class="text-danger">₹{{ month_expense|floatformat:0 }}</strong></span>
+            <span>Net: <strong>₹{{ month_net|floatformat:0 }}</strong></span>
+            {% if due_count > 0 %}
+                <a href="?due_only=1" class="badge bg-danger text-decoration-none">
+                    {{ due_count }} bill(s) due for {{ current_month_label }}
+                </a>
+            {% endif %}
         </div>
     </div>
 
     <!-- Tenants Table -->
     <div class="card p-3 shadow-sm">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4>किरायेदारों की सूची (Active)</h4>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <h4 class="mb-0">किरायेदारों की सूची (Active)</h4>
             <a href="{% url 'add_tenant' %}" class="btn btn-primary">+ नया किरायेदार जोड़ें</a>
         </div>
+
+        <!-- Filters -->
+        <form method="GET" class="row g-2 mb-3">
+            <div class="col-md-4">
+                <input type="text" name="q" value="{{ filters.q }}" class="form-control form-control-sm"
+                       placeholder="Search name or phone...">
+            </div>
+            <div class="col-md-3">
+                <select name="property" class="form-select form-select-sm">
+                    <option value="">All Properties</option>
+                    {% for prop in properties %}
+                        <option value="{{ prop.id }}" {% if filters.property == prop.id|stringformat:'s' %}selected{% endif %}>
+                            {{ prop.property_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="PAID" {% if filters.status == 'PAID' %}selected{% endif %}>Paid</option>
+                    <option value="PARTIAL" {% if filters.status == 'PARTIAL' %}selected{% endif %}>Partial</option>
+                    <option value="PENDING" {% if filters.status == 'PENDING' %}selected{% endif %}>Pending</option>
+                    <option value="NO_BILL" {% if filters.status == 'NO_BILL' %}selected{% endif %}>No Bill</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2 align-items-center">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="due_only" value="1" id="dueOnly"
+                           {% if filters.due_only %}checked{% endif %}>
+                    <label class="form-check-label small" for="dueOnly">Due Only</label>
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+                <a href="{% url 'dashboard' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
 
         <div class="table-responsive">
             <table class="table table-striped table-hover align-middle">
@@ -63,23 +115,24 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for tenant in tenants %}
+                    {% for row in tenant_rows %}
+                    {% with tenant=row.tenant %}
                     <tr>
-                        
-
-
-<td>
-    {{ tenant.name }}
-    <br>
-    <small class="text-muted">Billing Day: {{ tenant.billing_day }}</small>
-</td>
-
-
+                        <td>
+                            {{ tenant.name }}
+                            {% if row.is_bill_due %}
+                                <span class="badge bg-danger ms-1">Bill Due</span>
+                            {% endif %}
+                            <br>
+                            <small class="text-muted">Billing Day: {{ tenant.billing_day }}</small>
+                        </td>
                         <td>{{ tenant.property_assigned.property_name }}</td>
                         <td>{{ tenant.phone }}</td>
                         <td>
                             {% if tenant.latest_status == 'PAID' %}
                                 <span class="badge bg-success">Paid</span>
+                            {% elif tenant.latest_status == 'PARTIAL' %}
+                                <span class="badge bg-info text-dark">Partial</span>
                             {% elif tenant.latest_status == 'PENDING' %}
                                 <span class="badge bg-warning text-dark">Pending</span>
                             {% elif tenant.latest_status == 'INACTIVE' %}
@@ -89,13 +142,18 @@
                             {% endif %}
                         </td>
                         <td>
-                            <a href="{% url 'generate_bill' tenant.id %}" class="btn btn-sm btn-outline-dark me-1">बिल बनाएं</a>
-                            <a href="{% url 'tenant_bills' tenant.id %}" class="btn btn-sm btn-outline-primary me-1">बिल इतिहास</a>
+                            <a href="{% url 'generate_bill' tenant.id %}" class="btn btn-sm btn-outline-dark mb-1">बिल बनाएं</a>
+                            <a href="{% url 'tenant_bills' tenant.id %}" class="btn btn-sm btn-outline-primary mb-1">बिल इतिहास</a>
+                            <a href="{% url 'edit_tenant' tenant.id %}" class="btn btn-sm btn-outline-secondary mb-1">Edit</a>
+                            <a href="{% url 'manage_tenant_login' tenant.id %}" class="btn btn-sm {% if tenant.user %}btn-outline-success{% else %}btn-outline-info{% endif %} mb-1">
+                                {% if tenant.user %}Login ✓{% else %}Set Login{% endif %}
+                            </a>
                             {% if tenant.is_active %}
-                                <a href="{% url 'move_out' tenant.id %}" class="btn btn-sm btn-outline-danger">Move Out</a>
+                                <a href="{% url 'move_out' tenant.id %}" class="btn btn-sm btn-outline-danger mb-1">Move Out</a>
                             {% endif %}
                         </td>
                     </tr>
+                    {% endwith %}
                     {% empty %}
                     <tr>
                         <td colspan="5" class="text-center text-muted">कोई सक्रिय किरायेदार नहीं मिला</td>
@@ -106,6 +164,4 @@
         </div>
     </div>
 </div>
-
-</body>
-</html>
+{% endblock %}

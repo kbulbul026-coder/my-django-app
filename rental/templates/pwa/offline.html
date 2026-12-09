@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Offline - किराया प्रबंधन{% endblock %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 460px;">
+    <div class="card shadow-sm border-0 text-center">
+        <div class="card-body p-4">
+            <h4 class="mb-2">आप ऑफ़लाइन हैं (You are Offline)</h4>
+            <p class="text-muted mb-4">
+                कृपया अपना इंटरनेट या सर्वर कनेक्शन जांचें और पुनः प्रयास करें।
+            </p>
+            <button onclick="window.location.reload()" class="btn btn-primary w-100">
+                Retry / पुनः प्रयास करें
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
