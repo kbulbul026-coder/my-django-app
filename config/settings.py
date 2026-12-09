@@ -226,3 +226,11 @@ GOOGLE_SHEET_ID = os.environ.get('GOOGLE_SHEET_ID', '').strip()
 # UPI Settings
 UPI_ID = os.environ.get('UPI_ID', '').strip()
 UPI_NAME = os.environ.get('UPI_NAME', '').strip()
+
+# Android TWA / Google Play Store Digital Asset Links
+ANDROID_PACKAGE_NAME = os.environ.get('ANDROID_PACKAGE_NAME', 'com.kbulbul.kirayaapp').strip()
+ANDROID_ASSETLINKS_SHA256 = [
+    fp.strip()
+    for fp in os.environ.get('ANDROID_ASSETLINKS_SHA256', '').split(',')
+    if fp.strip()
+]

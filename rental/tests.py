@@ -570,7 +570,14 @@ class PwaEndpointsTests(TestCase):
         data = manifest_resp.json()
         self.assertEqual(data['display'], 'standalone')
         self.assertEqual(data['start_url'], '/')
-        self.assertEqual(len(data['icons']), 2)
+        self.assertEqual(len(data['icons']), 4)
+        purposes = {(icon['sizes'], icon['purpose']) for icon in data['icons']}
+        self.assertEqual(purposes, {
+            ('192x192', 'any'),
+            ('192x192', 'maskable'),
+            ('512x512', 'any'),
+            ('512x512', 'maskable'),
+        })
 
         sw_resp = self.client.get(reverse('pwa_sw'))
         self.assertEqual(sw_resp.status_code, 200)
@@ -585,6 +592,28 @@ class PwaEndpointsTests(TestCase):
         login_resp = self.client.get(reverse('login'))
         self.assertContains(login_resp, reverse('pwa_manifest'))
         self.assertContains(login_resp, reverse('pwa_sw'))
+        self.assertContains(login_resp, reverse('privacy_policy'))
+
+    def test_assetlinks_and_privacy_policy_endpoints(self):
+        empty_resp = self.client.get(reverse('assetlinks_json'))
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertEqual(empty_resp['Content-Type'], 'application/json')
+        self.assertEqual(empty_resp.json(), [])
+
+        with override_settings(
+            ANDROID_PACKAGE_NAME='com.kbulbul.kirayaapp',
+            ANDROID_ASSETLINKS_SHA256=['AA:BB:CC:DD'],
+        ):
+            configured_resp = self.client.get(reverse('assetlinks_json'))
+            self.assertEqual(configured_resp.status_code, 200)
+            payload = configured_resp.json()
+            self.assertEqual(len(payload), 1)
+            self.assertEqual(payload[0]['target']['package_name'], 'com.kbulbul.kirayaapp')
+            self.assertEqual(payload[0]['target']['sha256_cert_fingerprints'], ['AA:BB:CC:DD'])
+
+        privacy_resp = self.client.get(reverse('privacy_policy'))
+        self.assertEqual(privacy_resp.status_code, 200)
+        self.assertContains(privacy_resp, 'Privacy Policy')
 
     def test_sheets_configured_with_json_env(self):
         from .sheets_helper import _sheets_configured

@@ -4,10 +4,12 @@ from . import views
 urlpatterns = [
     path('', views.dashboard, name='dashboard'),
 
-    # PWA
+    # PWA & Play Store TWA
     path('manifest.webmanifest', views.pwa_manifest, name='pwa_manifest'),
     path('sw.js', views.pwa_service_worker, name='pwa_sw'),
     path('offline/', views.pwa_offline, name='pwa_offline'),
+    path('.well-known/assetlinks.json', views.assetlinks_json, name='assetlinks_json'),
+    path('privacy-policy/', views.privacy_policy, name='privacy_policy'),
 
     # Properties
     path('properties/', views.property_list, name='property_list'),

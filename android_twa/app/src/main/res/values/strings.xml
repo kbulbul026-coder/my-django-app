@@ -1,0 +1,15 @@
+<resources>
+    <string name="appName">किराया प्रबंधन</string>
+    <string name="hostName">tenant-management-4bt5.onrender.com</string>
+    <string name="launchUrl">https://tenant-management-4bt5.onrender.com</string>
+    <string name="providerAuthority">com.kbulbul.kirayaapp.fileprovider</string>
+    <string name="assetStatements">
+        [{
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "web",
+                "site": "https://tenant-management-4bt5.onrender.com"
+            }
+        }]
+    </string>
+</resources>

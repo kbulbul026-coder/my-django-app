@@ -1397,29 +1397,46 @@ def delete_document(request, document_id):
 
 
 def pwa_manifest(request):
+    icon_192 = static('rental/icons/icon-192.png')
+    icon_512 = static('rental/icons/icon-512.png')
     manifest = {
         'id': '/',
         'name': 'किराया प्रबंधन - Tenant & Rent Manager',
         'short_name': 'किराया ऐप',
         'description': 'Manage properties, rent bills, payments, expenses, and tenant rent portal.',
+        'lang': 'hi',
+        'dir': 'ltr',
         'start_url': '/',
         'scope': '/',
         'display': 'standalone',
         'orientation': 'portrait',
         'background_color': '#f8f9fa',
         'theme_color': '#212529',
+        'categories': ['business', 'finance', 'productivity'],
         'icons': [
             {
-                'src': static('rental/icons/icon-192.png'),
+                'src': icon_192,
                 'sizes': '192x192',
                 'type': 'image/png',
-                'purpose': 'any maskable',
+                'purpose': 'any',
             },
             {
-                'src': static('rental/icons/icon-512.png'),
+                'src': icon_192,
+                'sizes': '192x192',
+                'type': 'image/png',
+                'purpose': 'maskable',
+            },
+            {
+                'src': icon_512,
                 'sizes': '512x512',
                 'type': 'image/png',
-                'purpose': 'any maskable',
+                'purpose': 'any',
+            },
+            {
+                'src': icon_512,
+                'sizes': '512x512',
+                'type': 'image/png',
+                'purpose': 'maskable',
             },
         ],
     }
@@ -1442,3 +1459,27 @@ def pwa_service_worker(request):
 
 def pwa_offline(request):
     return render(request, 'pwa/offline.html')
+
+
+def assetlinks_json(request):
+    """Serve Digital Asset Links JSON for Android Trusted Web Activity (Play Store)."""
+    fingerprints = getattr(settings, 'ANDROID_ASSETLINKS_SHA256', [])
+    package_name = getattr(settings, 'ANDROID_PACKAGE_NAME', 'com.kbulbul.kirayaapp')
+    payload = []
+    if fingerprints and package_name:
+        payload.append({
+            'relation': ['delegate_permission/common.handle_all_urls'],
+            'target': {
+                'namespace': 'android_app',
+                'package_name': package_name,
+                'sha256_cert_fingerprints': fingerprints,
+            },
+        })
+    response = JsonResponse(payload, safe=False, content_type='application/json')
+    response['Cache-Control'] = 'no-cache'
+    return response
+
+
+def privacy_policy(request):
+    """Public privacy policy page required for Google Play Store listings."""
+    return render(request, 'privacy_policy.html')

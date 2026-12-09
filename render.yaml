@@ -30,3 +30,7 @@ services:
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
+      - key: ANDROID_PACKAGE_NAME
+        value: "com.kbulbul.kirayaapp"
+      - key: ANDROID_ASSETLINKS_SHA256
+        sync: false
