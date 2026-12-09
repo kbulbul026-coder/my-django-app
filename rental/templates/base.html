@@ -27,14 +27,19 @@
 {% if user.is_authenticated %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark no-print">
     <div class="container">
-        <a class="navbar-brand fw-semibold" href="{% if user.is_staff or user.is_superuser %}{% url 'dashboard' %}{% else %}{% url 'tenant_portal' %}{% endif %}">किराया प्रबंधन</a>
+        <a class="navbar-brand fw-semibold" href="{% if can_view_rental %}{% url 'dashboard' %}{% else %}{% url 'tenant_portal' %}{% endif %}">किराया प्रबंधन</a>
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            {% if user.is_staff or user.is_superuser %}
+            {% if can_view_rental %}
                 <a href="{% url 'dashboard' %}" class="btn btn-outline-light btn-sm">Dashboard</a>
                 <a href="{% url 'property_list' %}" class="btn btn-outline-light btn-sm">Properties</a>
-                <a href="{% url 'bulk_generate_bills' %}" class="btn btn-outline-warning btn-sm">Bulk Bills</a>
+                {% if is_owner %}
+                    <a href="{% url 'bulk_generate_bills' %}" class="btn btn-outline-warning btn-sm">Bulk Bills</a>
+                {% endif %}
                 <a href="{% url 'expense_list' %}" class="btn btn-outline-danger btn-sm">खर्च (Expenses)</a>
                 <a href="{% url 'inactive_tenants' %}" class="btn btn-outline-secondary btn-sm text-white">Previous Tenants</a>
+                {% if is_viewer %}
+                    <span class="badge bg-info text-dark">View Only</span>
+                {% endif %}
             {% else %}
                 <a href="{% url 'tenant_portal' %}" class="btn btn-outline-light btn-sm">My Rent</a>
             {% endif %}

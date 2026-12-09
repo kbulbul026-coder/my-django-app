@@ -24,6 +24,7 @@ from django.views.decorators.http import require_POST
 
 from .ai_helpers import generate_smart_whatsapp_message
 from .models import Expense, Payment, Property, RentRecord, Tenant, TenantDocument
+from .roles import can_view_rental, is_owner, is_viewer
 from .sheets_helper import log_to_sheet
 
 ALLOWED_DOCUMENT_EXTENSIONS = {'.pdf', '.jpg', '.jpeg', '.png', '.webp'}
@@ -32,7 +33,7 @@ User = get_user_model()
 
 
 def _is_owner(user):
-    return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser))
+    return is_owner(user)
 
 
 def _get_tenant_profile(user):
@@ -45,16 +46,27 @@ def _get_tenant_profile(user):
 
 
 def _can_access_tenant(user, tenant):
-    return _is_owner(user) or (tenant.user_id is not None and tenant.user_id == user.id)
+    return can_view_rental(user) or (tenant.user_id is not None and tenant.user_id == user.id)
 
 
 def owner_required(view_func):
-    """Restrict view to owner/staff users; return 403 to non-owner accounts."""
+    """Restrict view to full owner/admin users; return 403 to tenants and View Only users."""
     @wraps(view_func)
     @login_required
     def _wrapped(request, *args, **kwargs):
         if not _is_owner(request.user):
             return HttpResponseForbidden('Owner access required.')
+        return view_func(request, *args, **kwargs)
+    return _wrapped
+
+
+def rental_viewer_required(view_func):
+    """Restrict view to owner/admin or View Only users; return 403 otherwise."""
+    @wraps(view_func)
+    @login_required
+    def _wrapped(request, *args, **kwargs):
+        if not can_view_rental(request.user):
+            return HttpResponseForbidden('Access denied.')
         return view_func(request, *args, **kwargs)
     return _wrapped
 
@@ -312,7 +324,7 @@ def _save_expense_from_post(request, expense=None):
 
 @login_required
 def dashboard(request):
-    if not _is_owner(request.user):
+    if not can_view_rental(request.user):
         if _get_tenant_profile(request.user):
             return redirect('tenant_portal')
         return HttpResponseForbidden('Owner access required.')
@@ -409,7 +421,7 @@ def dashboard(request):
 def tenant_portal(request):
     tenant = _get_tenant_profile(request.user)
     if tenant is None:
-        if _is_owner(request.user):
+        if can_view_rental(request.user):
             return redirect('dashboard')
         return HttpResponseForbidden('No tenant profile linked to this account.')
 
@@ -452,7 +464,7 @@ def manage_tenant_login(request, tenant_id):
                 linked_user = tenant.user
                 tenant.user = None
                 tenant.save(update_fields=['user'])
-                if not linked_user.is_staff and not linked_user.is_superuser:
+                if not linked_user.is_staff and not linked_user.is_superuser and not is_viewer(linked_user):
                     linked_user.is_active = False
                     linked_user.save(update_fields=['is_active'])
                 return redirect('manage_tenant_login', tenant_id=tenant.id)
@@ -497,7 +509,7 @@ def manage_tenant_login(request, tenant_id):
     return render(request, 'tenant_login.html', ctx)
 
 
-@owner_required
+@rental_viewer_required
 def property_list(request):
     properties = Property.objects.annotate(
         active_tenants_count=Count('tenant', filter=Q(tenant__is_active=True))
@@ -755,7 +767,7 @@ def bulk_generate_bills(request):
     })
 
 
-@owner_required
+@rental_viewer_required
 def tenant_bills(request, tenant_id):
     tenant = get_object_or_404(Tenant, id=tenant_id)
     records = _sort_records_newest_first(
@@ -1106,7 +1118,7 @@ def reactivate_tenant(request, tenant_id):
     return redirect('dashboard')
 
 
-@owner_required
+@rental_viewer_required
 def inactive_tenants(request):
     tenants = Tenant.objects.filter(is_active=False).select_related('property_assigned').order_by('-move_out_date')
     return render(request, 'inactive_tenants.html', {'tenants': tenants})
@@ -1176,7 +1188,7 @@ def generate_upi_qr(request, record_id):
     return render(request, 'upi_qr.html', context)
 
 
-@owner_required
+@rental_viewer_required
 def expense_list(request):
     expenses, filters = _filtered_expenses(request)
     total_expense = expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
@@ -1265,7 +1277,7 @@ def delete_expense(request, expense_id):
     return redirect('expense_list')
 
 
-@owner_required
+@rental_viewer_required
 def export_bills_csv(request):
     records = RentRecord.objects.select_related('tenant__property_assigned').order_by('-id')
     tenant_id = (request.GET.get('tenant_id') or '').strip()
@@ -1301,7 +1313,7 @@ def export_bills_csv(request):
     return response
 
 
-@owner_required
+@rental_viewer_required
 def export_expenses_csv(request):
     expenses, _ = _filtered_expenses(request)
 
@@ -1323,12 +1335,14 @@ def export_expenses_csv(request):
     return response
 
 
-@owner_required
+@rental_viewer_required
 def tenant_documents(request, tenant_id):
     tenant = get_object_or_404(Tenant, id=tenant_id)
     documents = tenant.documents.all().order_by('-uploaded_at')
 
     if request.method == 'POST':
+        if not _is_owner(request.user):
+            return HttpResponseForbidden('Owner access required.')
         try:
             document_type = _validate_choice(
                 request.POST.get('document_type'),

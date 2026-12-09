@@ -11,6 +11,7 @@
         <a href="{% url 'tenant_bills' tenant.id %}" class="btn btn-outline-secondary">वापस</a>
     </div>
 
+    {% if is_owner %}
     <!-- Upload Form -->
     <div class="card shadow-sm mb-4">
         <div class="card-body">
@@ -41,6 +42,7 @@
             </form>
         </div>
     </div>
+    {% endif %}
 
     <!-- Documents List -->
     <div class="card shadow-sm">
@@ -62,11 +64,13 @@
                         <td>{{ doc.uploaded_at|date:"d M Y" }}</td>
                         <td>
                             <a href="{% url 'view_document' doc.id %}" target="_blank" class="btn btn-sm btn-outline-primary">View</a>
+                            {% if is_owner %}
                             <form method="post" action="{% url 'delete_document' doc.id %}" class="d-inline"
                                   onsubmit="return confirm('Delete this document?')">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                             </form>
+                            {% endif %}
                         </td>
                     </tr>
                     {% empty %}

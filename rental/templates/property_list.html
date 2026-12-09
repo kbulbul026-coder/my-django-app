@@ -6,7 +6,9 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h3 class="mb-0">Properties / Rooms</h3>
         <div>
-            <a href="{% url 'add_property' %}" class="btn btn-primary btn-sm">+ Add Property</a>
+            {% if is_owner %}
+                <a href="{% url 'add_property' %}" class="btn btn-primary btn-sm">+ Add Property</a>
+            {% endif %}
             <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
         </div>
     </div>
@@ -20,7 +22,7 @@
                         <th>Address</th>
                         <th>Monthly Rent</th>
                         <th>Active Tenants</th>
-                        <th>Action</th>
+                        {% if is_owner %}<th>Action</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -30,13 +32,15 @@
                         <td>{{ prop.address }}</td>
                         <td>₹{{ prop.monthly_rent }}</td>
                         <td><span class="badge bg-primary">{{ prop.active_tenants_count }}</span></td>
+                        {% if is_owner %}
                         <td>
                             <a href="{% url 'edit_property' prop.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
                         </td>
+                        {% endif %}
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">No properties added yet.</td>
+                        <td colspan="{% if is_owner %}5{% else %}4{% endif %}" class="text-center text-muted py-4">No properties added yet.</td>
                     </tr>
                     {% endfor %}
                 </tbody>

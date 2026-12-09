@@ -7,7 +7,9 @@
         <h2 class="mb-0">किराया प्रबंधन डैशबोर्ड</h2>
         <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'export_bills_csv' %}" class="btn btn-outline-success btn-sm">Export Bills CSV</a>
-            <a href="{% url 'bulk_generate_bills' %}" class="btn btn-warning btn-sm">Bulk Generate Bills</a>
+            {% if is_owner %}
+                <a href="{% url 'bulk_generate_bills' %}" class="btn btn-warning btn-sm">Bulk Generate Bills</a>
+            {% endif %}
         </div>
     </div>
 
@@ -64,7 +66,9 @@
     <div class="card p-3 shadow-sm">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
             <h4 class="mb-0">किरायेदारों की सूची (Active)</h4>
-            <a href="{% url 'add_tenant' %}" class="btn btn-primary">+ नया किरायेदार जोड़ें</a>
+            {% if is_owner %}
+                <a href="{% url 'add_tenant' %}" class="btn btn-primary">+ नया किरायेदार जोड़ें</a>
+            {% endif %}
         </div>
 
         <!-- Filters -->
@@ -142,14 +146,18 @@
                             {% endif %}
                         </td>
                         <td>
-                            <a href="{% url 'generate_bill' tenant.id %}" class="btn btn-sm btn-outline-dark mb-1">बिल बनाएं</a>
+                            {% if is_owner %}
+                                <a href="{% url 'generate_bill' tenant.id %}" class="btn btn-sm btn-outline-dark mb-1">बिल बनाएं</a>
+                            {% endif %}
                             <a href="{% url 'tenant_bills' tenant.id %}" class="btn btn-sm btn-outline-primary mb-1">बिल इतिहास</a>
-                            <a href="{% url 'edit_tenant' tenant.id %}" class="btn btn-sm btn-outline-secondary mb-1">Edit</a>
-                            <a href="{% url 'manage_tenant_login' tenant.id %}" class="btn btn-sm {% if tenant.user %}btn-outline-success{% else %}btn-outline-info{% endif %} mb-1">
-                                {% if tenant.user %}Login ✓{% else %}Set Login{% endif %}
-                            </a>
-                            {% if tenant.is_active %}
-                                <a href="{% url 'move_out' tenant.id %}" class="btn btn-sm btn-outline-danger mb-1">Move Out</a>
+                            {% if is_owner %}
+                                <a href="{% url 'edit_tenant' tenant.id %}" class="btn btn-sm btn-outline-secondary mb-1">Edit</a>
+                                <a href="{% url 'manage_tenant_login' tenant.id %}" class="btn btn-sm {% if tenant.user %}btn-outline-success{% else %}btn-outline-info{% endif %} mb-1">
+                                    {% if tenant.user %}Login ✓{% else %}Set Login{% endif %}
+                                </a>
+                                {% if tenant.is_active %}
+                                    <a href="{% url 'move_out' tenant.id %}" class="btn btn-sm btn-outline-danger mb-1">Move Out</a>
+                                {% endif %}
                             {% endif %}
                         </td>
                     </tr>

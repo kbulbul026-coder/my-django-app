@@ -16,7 +16,9 @@
         <div class="d-flex flex-wrap gap-1">
             <a href="{% url 'export_bills_csv' %}?tenant_id={{ tenant.id }}" class="btn btn-outline-success btn-sm">Export CSV</a>
             <a href="{% url 'tenant_documents' tenant.id %}" class="btn btn-outline-info btn-sm">Documents</a>
-            <a href="{% url 'generate_bill' tenant.id %}" class="btn btn-primary btn-sm">+ नया बिल</a>
+            {% if is_owner %}
+                <a href="{% url 'generate_bill' tenant.id %}" class="btn btn-primary btn-sm">+ नया बिल</a>
+            {% endif %}
             <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">वापस</a>
         </div>
     </div>
@@ -81,6 +83,7 @@
                                         ({% if p.payment_method == 'CASH' %}Cash{% else %}Digital{% endif %})
                                         - {{ p.payment_date|date:"d M Y" }}
                                         {% if p.note %}<br>&nbsp;&nbsp;<em>{{ p.note|truncatechars:40 }}</em>{% endif %}
+                                        {% if is_owner %}
                                         <br>
                                         <a href="{% url 'edit_single_payment' p.id %}" class="btn btn-sm btn-outline-primary py-0 px-1" style="font-size:11px;">Edit</a>
                                         <form method="post" action="{% url 'delete_payment' p.id %}" class="d-inline"
@@ -88,6 +91,7 @@
                                             {% csrf_token %}
                                             <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" style="font-size:11px;">Delete</button>
                                         </form>
+                                        {% endif %}
                                         <br><br>
                                     {% endfor %}
                                 </small>
@@ -104,9 +108,11 @@
                         </td>
                         <td>
                             {% if record.status != 'PAID' %}
-                                <a href="{% url 'record_payment' record.id %}" class="btn btn-sm btn-success mb-1">
-                                    Record Payment
-                                </a>
+                                {% if is_owner %}
+                                    <a href="{% url 'record_payment' record.id %}" class="btn btn-sm btn-success mb-1">
+                                        Record Payment
+                                    </a>
+                                {% endif %}
                                 <a href="{% url 'upi_qr' record.id %}" class="btn btn-sm btn-outline-info mb-1">
                                     Generate UPI QR
                                 </a>
@@ -116,13 +122,15 @@
                                 Receipt
                             </a>
 
-                            <a href="{% url 'edit_payment' record.id %}" class="btn btn-sm btn-outline-primary mb-1">
-                                Edit
-                            </a>
+                            {% if is_owner %}
+                                <a href="{% url 'edit_payment' record.id %}" class="btn btn-sm btn-outline-primary mb-1">
+                                    Edit
+                                </a>
 
-                            <a href="{% url 'send_whatsapp' record.id %}" target="_blank" class="btn btn-sm btn-outline-success mb-1">
-                                WhatsApp
-                            </a>
+                                <a href="{% url 'send_whatsapp' record.id %}" target="_blank" class="btn btn-sm btn-outline-success mb-1">
+                                    WhatsApp
+                                </a>
+                            {% endif %}
                         </td>
                     </tr>
                     {% empty %}

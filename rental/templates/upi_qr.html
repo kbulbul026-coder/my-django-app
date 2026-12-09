@@ -30,13 +30,13 @@
                     <strong>Note:</strong> {{ note }}
                 </p>
 
-                {% if user.is_staff or user.is_superuser %}
+                {% if is_owner %}
                     <a href="{% url 'record_payment' record.id %}" class="btn btn-success w-100 mb-2">
                         Payment Received → Record it
                     </a>
                 {% endif %}
             {% endif %}
-            <a href="{% if user.is_staff or user.is_superuser %}{% url 'tenant_bills' record.tenant.id %}{% else %}{% url 'tenant_portal' %}{% endif %}" class="btn btn-outline-secondary w-100">
+            <a href="{% if can_view_rental %}{% url 'tenant_bills' record.tenant.id %}{% else %}{% url 'tenant_portal' %}{% endif %}" class="btn btn-outline-secondary w-100">
                 Back
             </a>
         </div>

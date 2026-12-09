@@ -4,11 +4,13 @@ from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Expense, Payment, Property, RentRecord, Tenant, TenantDocument
+from .roles import VIEW_ONLY_GROUP_NAME
 
 User = get_user_model()
 
@@ -596,4 +598,136 @@ class PwaEndpointsTests(TestCase):
             GOOGLE_SHEETS_CREDENTIALS='',
         ):
             self.assertTrue(_sheets_configured())
+
+
+class ViewOnlyRoleTests(BaseRentalTestCase):
+    def setUp(self):
+        super().setUp()
+        self.viewer = User.objects.create_user(
+            username='viewer_staff',
+            password='ViewerPassword@2026',
+            is_staff=False,
+            is_superuser=False,
+        )
+        viewer_group, _ = Group.objects.get_or_create(name=VIEW_ONLY_GROUP_NAME)
+        self.viewer.groups.add(viewer_group)
+
+        self.record = RentRecord.objects.create(
+            tenant=self.tenant,
+            month_year='March 2026',
+            rent_amount=Decimal('5000.00'),
+            electricity_units=0,
+            electricity_charge=Decimal('0.00'),
+            total_due=Decimal('5000.00'),
+            amount_paid=Decimal('2000.00'),
+            status='PARTIAL',
+            payment_method='CASH',
+            payment_date=date(2026, 3, 5),
+        )
+        self.payment = Payment.objects.create(
+            rent_record=self.record,
+            amount=Decimal('2000.00'),
+            payment_method='CASH',
+            payment_date=date(2026, 3, 5),
+            note='Part 1',
+        )
+        self.expense = Expense.objects.create(
+            date=date(2026, 3, 6),
+            amount=Decimal('500.00'),
+            category='MAINTENANCE',
+            property=self.prop,
+            description='Tap fix',
+            payment_method='CASH',
+        )
+        with override_settings(MEDIA_ROOT=self.temp_media):
+            self.doc = TenantDocument.objects.create(
+                tenant=self.tenant,
+                document_type='AADHAAR',
+                title='Aadhaar',
+                file=SimpleUploadedFile('aadhaar.png', b'\x89PNG\r\n\x1a\n', content_type='image/png'),
+            )
+
+    def test_viewer_can_access_read_only_views_and_ui_hides_mutations(self):
+        self.client.force_login(self.viewer)
+
+        with override_settings(MEDIA_ROOT=self.temp_media, UPI_ID='owner@ybl', UPI_NAME='Owner'):
+            read_only_urls = [
+                reverse('dashboard'),
+                reverse('property_list'),
+                reverse('tenant_bills', args=[self.tenant.id]),
+                reverse('bill_receipt', args=[self.record.id]),
+                reverse('upi_qr', args=[self.record.id]),
+                reverse('inactive_tenants'),
+                reverse('expense_list'),
+                reverse('tenant_documents', args=[self.tenant.id]),
+                reverse('view_document', args=[self.doc.id]),
+                reverse('export_bills_csv'),
+                reverse('export_expenses_csv'),
+            ]
+            for url in read_only_urls:
+                resp = self.client.get(url)
+                self.assertEqual(resp.status_code, 200, f'Expected 200 for viewer on {url}')
+
+            dash_resp = self.client.get(reverse('dashboard'))
+            self.assertContains(dash_resp, 'View Only')
+            self.assertNotContains(dash_resp, 'Bulk Generate Bills')
+            self.assertNotContains(dash_resp, '+ नया किरायेदार जोड़ें')
+            self.assertNotContains(dash_resp, 'Set Login')
+
+            bills_resp = self.client.get(reverse('tenant_bills', args=[self.tenant.id]))
+            self.assertContains(bills_resp, 'Receipt')
+            self.assertNotContains(bills_resp, 'Record Payment')
+            self.assertNotContains(bills_resp, '+ नया बिल')
+
+            docs_resp = self.client.get(reverse('tenant_documents', args=[self.tenant.id]))
+            self.assertContains(docs_resp, 'View')
+            self.assertNotContains(docs_resp, 'Upload New Document')
+
+            exp_resp = self.client.get(reverse('expense_list'))
+            self.assertNotContains(exp_resp, '+ नया खर्च')
+
+            prop_resp = self.client.get(reverse('property_list'))
+            self.assertNotContains(prop_resp, '+ Add Property')
+
+    def test_viewer_blocked_from_write_views_and_django_admin(self):
+        self.client.force_login(self.viewer)
+
+        # Django admin must reject non-staff viewer (redirects to admin login)
+        admin_resp = self.client.get('/admin/')
+        self.assertEqual(admin_resp.status_code, 302)
+        self.assertIn('/admin/login/', admin_resp['Location'])
+
+        get_forbidden = [
+            reverse('add_property'),
+            reverse('edit_property', args=[self.prop.id]),
+            reverse('add_tenant'),
+            reverse('edit_tenant', args=[self.tenant.id]),
+            reverse('manage_tenant_login', args=[self.tenant.id]),
+            reverse('move_out', args=[self.tenant.id]),
+            reverse('generate_bill', args=[self.tenant.id]),
+            reverse('bulk_generate_bills'),
+            reverse('record_payment', args=[self.record.id]),
+            reverse('edit_payment', args=[self.record.id]),
+            reverse('edit_single_payment', args=[self.payment.id]),
+            reverse('send_whatsapp', args=[self.record.id]),
+            reverse('add_expense'),
+            reverse('edit_expense', args=[self.expense.id]),
+        ]
+        for url in get_forbidden:
+            self.assertEqual(self.client.get(url).status_code, 403, f'Expected 403 GET on {url}')
+
+        post_forbidden = [
+            reverse('add_property'),
+            reverse('add_tenant'),
+            reverse('record_payment', args=[self.record.id]),
+            reverse('delete_payment', args=[self.payment.id]),
+            reverse('reactivate_tenant', args=[self.tenant.id]),
+            reverse('add_expense'),
+            reverse('delete_expense', args=[self.expense.id]),
+            reverse('tenant_documents', args=[self.tenant.id]),
+            reverse('delete_document', args=[self.doc.id]),
+        ]
+        for url in post_forbidden:
+            self.assertEqual(self.client.post(url, {}).status_code, 403, f'Expected 403 POST on {url}')
+
 

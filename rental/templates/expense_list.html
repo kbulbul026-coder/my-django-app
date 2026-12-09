@@ -8,7 +8,9 @@
         <div class="d-flex gap-2">
             <a href="{% url 'export_expenses_csv' %}?month={{ filters.month }}&category={{ filters.category }}&property={{ filters.property }}"
                class="btn btn-outline-success btn-sm">Export CSV</a>
-            <a href="{% url 'add_expense' %}" class="btn btn-danger btn-sm">+ नया खर्च</a>
+            {% if is_owner %}
+                <a href="{% url 'add_expense' %}" class="btn btn-danger btn-sm">+ नया खर्च</a>
+            {% endif %}
             <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">डैशबोर्ड</a>
         </div>
     </div>
@@ -65,7 +67,7 @@
                         <th>राशि</th>
                         <th>विधि</th>
                         <th>विवरण</th>
-                        <th>एक्शन</th>
+                        {% if is_owner %}<th>एक्शन</th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -89,6 +91,7 @@
                             {% endif %}
                         </td>
                         <td><small class="text-muted">{{ exp.description|default:"—"|truncatechars:40 }}</small></td>
+                        {% if is_owner %}
                         <td>
                             <a href="{% url 'edit_expense' exp.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
                             <form method="post" action="{% url 'delete_expense' exp.id %}" class="d-inline"
@@ -97,10 +100,11 @@
                                 <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                             </form>
                         </td>
+                        {% endif %}
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">अभी कोई खर्च नहीं है</td>
+                        <td colspan="{% if is_owner %}7{% else %}6{% endif %}" class="text-center text-muted py-4">अभी कोई खर्च नहीं है</td>
                     </tr>
                     {% endfor %}
                 </tbody>

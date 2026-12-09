@@ -44,11 +44,13 @@
                             <a href="{% url 'tenant_bills' tenant.id %}" class="btn btn-sm btn-outline-primary mb-1">
                                 बिल इतिहास
                             </a>
+                            {% if is_owner %}
                             <form method="post" action="{% url 'reactivate_tenant' tenant.id %}" class="d-inline"
                                   onsubmit="return confirm('Reactivate {{ tenant.name }}?')">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-sm btn-outline-success mb-1">Reactivate</button>
                             </form>
+                            {% endif %}
                         </td>
                     </tr>
                     {% empty %}
