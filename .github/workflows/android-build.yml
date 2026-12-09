@@ -2,11 +2,21 @@ name: Build Android APK & AAB (Play Store TWA)
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional GitHub Release tag (e.g. v1.0.1) to publish APK directly'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths:
       - 'android_twa/**'
       - '.github/workflows/android-build.yml'
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -34,6 +44,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+
+      - name: Determine Release Tag & Version Name
+        id: meta
+        run: |
+          TAG=""
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.release_tag }}" ]; then
+            TAG="${{ inputs.release_tag }}"
+          fi
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ -n "$TAG" ]; then
+            VER="${TAG#v}"
+            echo "ANDROID_VERSION_NAME=$VER" >> "$GITHUB_ENV"
+          fi
 
       - name: Prepare Release Keystore (if configured)
         id: keystore
@@ -96,3 +121,19 @@ jobs:
         with:
           name: kiraya-app-playstore-aab
           path: android_twa/app/build/outputs/bundle/release/app-release.aab
+
+      - name: Publish APK to GitHub Release (on tag or manual release_tag)
+        if: steps.meta.outputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "/tmp/kiraya-management-${TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "/tmp/kiraya-management-${TAG}-release.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "/tmp/kiraya-management-${TAG}.aab"
+          NOTES="किराया प्रबंधन Android App (${TAG}) — Direct install APK (connected to https://tenant-management-4bt5.onrender.com). Download kiraya-management-${TAG}.apk for direct phone installation."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "/tmp/kiraya-management-${TAG}.apk" "/tmp/kiraya-management-${TAG}-release.apk" "/tmp/kiraya-management-${TAG}.aab" --clobber
+          else
+            gh release create "$TAG" "/tmp/kiraya-management-${TAG}.apk" "/tmp/kiraya-management-${TAG}-release.apk" "/tmp/kiraya-management-${TAG}.aab" --title "किराया प्रबंधन ${TAG}" --notes "$NOTES"
+          fi

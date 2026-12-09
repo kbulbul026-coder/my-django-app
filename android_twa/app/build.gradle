@@ -3,6 +3,7 @@ plugins {
 }
 
 def appVersionCode = (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInteger()
+def appVersionName = (System.getenv("ANDROID_VERSION_NAME") ?: "1.0.${appVersionCode}")
 def keystorePath = System.getenv("KEYSTORE_FILE")
 def hasReleaseKeystore = keystorePath != null && !keystorePath.trim().isEmpty() && file(keystorePath).exists()
 
@@ -15,7 +16,7 @@ android {
         minSdk 23
         targetSdk 35
         versionCode appVersionCode
-        versionName "1.0.${appVersionCode}"
+        versionName appVersionName
     }
 
     signingConfigs {
