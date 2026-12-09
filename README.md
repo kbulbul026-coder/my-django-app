@@ -19,6 +19,7 @@ A full-featured **Tenant & Rent Management** web application built with **Django
 - [Installation on Termux (Android)](#installation-on-termux-android)
 - [Environment Variables](#environment-variables)
 - [Deploying to Render + Neon (PostgreSQL)](#deploying-to-render--neon-postgresql)
+- [Android App (APK & Play Store AAB)](#android-app-apk--play-store-aab)
 - [Migrating Local SQLite Data to Neon](#migrating-local-sqlite-data-to-neon)
 - [Testing](#testing)
 - [Project Structure](#project-structure)
@@ -173,6 +174,8 @@ To add another **View Only** user from `/admin/`:
 | `GOOGLE_SHEETS_CREDENTIALS_JSON` | *(Optional)* Single-line JSON string of the Google service account credentials (used on Render). |
 | `GOOGLE_SHEETS_CREDENTIALS` | *(Optional)* Local path to `credentials.json` (default `credentials.json`). |
 | `DJANGO_SUPERUSER_USERNAME` / `EMAIL` / `PASSWORD` | *(Optional)* Auto-creates an initial superuser during `build.sh` on first deploy. Remove `DJANGO_SUPERUSER_PASSWORD` after first login. |
+| `ANDROID_PACKAGE_NAME` | *(Optional)* Android TWA application ID served in `/.well-known/assetlinks.json` (default `com.kbulbul.kirayaapp`). |
+| `ANDROID_ASSETLINKS_SHA256` | *(Optional)* Comma-separated SHA-256 signing certificate fingerprints for Play Store TWA domain verification. |
 
 ---
 
@@ -188,6 +191,38 @@ This repo includes [`render.yaml`](render.yaml) (Render Blueprint) and [`build.s
    - Fill in `DATABASE_URL`, `UPI_ID`, `UPI_NAME`, and optional integration keys (`GEMINI_API_KEY`, `GOOGLE_SHEET_ID`, `GOOGLE_SHEETS_CREDENTIALS_JSON`).
 
 > **Note on Media Uploads**: Render's free instance disk is ephemeral, so uploaded `TenantDocument` files do not persist across service restarts unless external object storage (e.g., S3/Cloudinary/R2) is configured.
+
+---
+
+## Android App (APK & Play Store AAB)
+
+The repository includes an official **Trusted Web Activity (TWA)** Android wrapper project in [`android_twa/`](android_twa/) (`applicationId: com.kbulbul.kirayaapp`) and an automated GitHub Actions build workflow in [`.github/workflows/android-build.yml`](.github/workflows/android-build.yml).
+
+### 1. Download Test APK from GitHub Actions
+1. Open **Actions → Build Android APK & AAB (Play Store TWA)** in GitHub (you can also trigger it manually via **Run workflow**).
+2. Open the latest successful workflow run and download from **Artifacts**:
+   - **`kiraya-app-debug-apk`** (`app-debug.apk`) — ready to install directly on Android phones for testing.
+   - **`kiraya-app-release-apk`** (`app-release.apk`) — release-minified APK.
+   - **`kiraya-app-playstore-aab`** (`app-release.aab`) — Android App Bundle for Google Play Console.
+
+### 2. Preparing a Signed `.aab` for Google Play Store
+Before uploading `.aab` to Google Play Console, configure a permanent release upload keystore in **GitHub Repository → Settings → Secrets and variables → Actions**:
+
+1. Generate an upload keystore once (keep the `.jks` file and passwords safely backed up):
+   ```bash
+   keytool -genkey -v -keystore release-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias kiraya
+   base64 -w 0 release-keystore.jks
+   ```
+2. Add these 4 GitHub Actions Secrets:
+   - `ANDROID_KEYSTORE_BASE64`: single-line base64 output of `release-keystore.jks`
+   - `ANDROID_KEYSTORE_PASSWORD`: keystore password
+   - `ANDROID_KEY_ALIAS`: key alias (e.g., `kiraya`)
+   - `ANDROID_KEY_PASSWORD`: key password
+3. Re-run **Build Android APK & AAB (Play Store TWA)** in GitHub Actions to generate a Play-Store-signed `app-release.aab`.
+4. **Play Console & Fullscreen TWA Verification**:
+   - Use **`https://tenant-management-4bt5.onrender.com/privacy-policy/`** as the Privacy Policy URL in Play Console.
+   - Copy the **SHA-256 certificate fingerprint** from Play Console (**App integrity → App signing**) and set it as `ANDROID_ASSETLINKS_SHA256` in Render Environment Variables.
+   - Verify `https://tenant-management-4bt5.onrender.com/.well-known/assetlinks.json` returns your package name and fingerprint so the installed Play Store app opens fullscreen without a browser URL bar.
 
 ---
 
@@ -221,6 +256,8 @@ python manage.py test
 ├── render.yaml               # Render Blueprint service & env var definition
 ├── requirements.txt          # Python dependencies
 ├── .env.example              # Environment variable template
+├── .github/workflows/        # GitHub Actions APK & Play Store AAB build workflow
+├── android_twa/              # Android Trusted Web Activity (TWA) Gradle project
 ├── config/
 │   ├── settings.py           # Env-driven Django settings (SQLite/Neon, WhiteNoise, security)
 │   └── urls.py               # Root URL routing & auth endpoints
@@ -228,13 +265,13 @@ python manage.py test
     ├── models.py             # Property, Tenant, RentRecord, Payment, Expense, TenantDocument
     ├── roles.py              # Owner vs View Only role helpers
     ├── context_processors.py # Exposes is_owner, is_viewer, can_view_rental to templates
-    ├── views.py              # Views, CSV exports, UPI QR, PWA endpoints
+    ├── views.py              # Views, CSV exports, UPI QR, PWA, assetlinks & privacy policy
     ├── ai_helpers.py         # Gemini WhatsApp reminder helper
     ├── sheets_helper.py      # Async Google Sheets logger
     ├── urls.py               # App URL routes
     ├── migrations/           # Schema & View Only group migrations (0001–0013)
     ├── static/rental/icons/  # PWA icons (192x192, 512x512)
-    └── templates/            # Bootstrap 5 templates & PWA service worker/offline page
+    └── templates/            # Bootstrap 5 templates, privacy policy & PWA offline/sw
 ```
 
 ---
