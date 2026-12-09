@@ -1,49 +1,78 @@
-# Tenant & Rent Management System
+# किराया प्रबंधन — Tenant & Rent Management System
 
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)]()
-[![Django](https://img.shields.io/badge/django-5%2F6-green)]()
-[![License](https://img.shields.io/badge/license-MIT-blueviolet)]()
+[![Python](https://img.shields.io/badge/python-3.13%2B-blue)]()
+[![Django](https://img.shields.io/badge/django-6.1-green)]()
+[![Database](https://img.shields.io/badge/PostgreSQL%20%7C%20SQLite-Neon%20Ready-informational)]()
+[![PWA](https://img.shields.io/badge/PWA-Installable-success)]()
 
-A lightweight Tenant & Rent Management web application built with Django — designed for small landlords and property owners to manage tenants, billing, and expenses.
+A full-featured **Tenant & Rent Management** web application built with **Django 6.1**, designed for landlords and property owners to manage properties/rooms, tenants, monthly rent & electricity billing, partial/full payments, UPI QR codes, expenses, tenant documents, and a self-service tenant portal — ready for local use or cloud deployment on **Render + Neon PostgreSQL**.
 
-## Table of contents
+---
+
+## Table of Contents
 
 - [Features](#features)
-- [Tech stack](#tech-stack)
-- [Demo / Screenshots](#demo--screenshots)
-- [Requirements](#requirements)
-- [Quickstart (Desktop / Linux)](#quickstart-desktop--linux)
+- [User Roles & Permissions](#user-roles--permissions)
+- [Tech Stack](#tech-stack)
+- [Screenshots](#screenshots)
+- [Local Quickstart (Linux / macOS / Windows)](#local-quickstart-linux--macos--windows)
 - [Installation on Termux (Android)](#installation-on-termux-android)
-- [Environment variables](#environment-variables)
-- [Docker](#docker)
+- [Environment Variables](#environment-variables)
+- [Deploying to Render + Neon (PostgreSQL)](#deploying-to-render--neon-postgresql)
+- [Migrating Local SQLite Data to Neon](#migrating-local-sqlite-data-to-neon)
 - [Testing](#testing)
-- [Deployment notes](#deployment-notes)
-- [Contribution](#contribution)
-- [License](#license)
-- [Contact](#contact)
+- [Project Structure](#project-structure)
+- [Maintainer](#maintainer)
 
 ---
 
 ## Features
 
-- Tenant management: add/view tenants, assign property/room, track advance/security money
-- Billing: generate monthly rent + electricity bills, partial payments, payment methods (Cash/Digital), payment editing, WhatsApp bill sharing
-- Expense tracking: add daily/monthly expenses, categories, link to property, dashboard totals
-- Dashboard: total tenants, collected, pending, total expense, net profit
+- **Property & Room Management**: Add and edit properties/rooms with addresses, monthly rent defaults, and active tenant counts (`/properties/`).
+- **Tenant Lifecycle Management**:
+  - Add/edit active tenants, assign rooms, track security deposits, and configure per-tenant billing days (`1–28`).
+  - Move-out workflow with security refund tracking and move-out notes, plus a Previous/Inactive Tenants archive (`/inactive-tenants/`) with one-click reactivation.
+- **Billing & Payments**:
+  - Single-tenant and **Bulk Monthly Bill Generation** (`/bulk-bills/`) with rent + electricity units/charges and duplicate-month protection.
+  - Partial and full payment recording (`Cash` / `Digital`), individual payment editing/deletion, and automatic bill status syncing (`PENDING`, `PARTIAL`, `PAID`).
+  - **Printable Rent Receipts** (`/receipt/<id>/`) with print-friendly CSS.
+  - **Dynamic UPI QR Code** (`/upi-qr/<id>/`) for remaining balances using `UPI_ID` and `UPI_NAME`.
+  - **Smart WhatsApp Reminders** (`/send-whatsapp/<id>/`) powered by Gemini AI (with automatic fallback template when `GEMINI_API_KEY` is not set).
+- **Tenant Self-Service Portal**: Create, toggle, or reset tenant login credentials (`/tenant-login/<id>/`) so tenants can sign in and view their bills, receipts, UPI QR codes, and uploaded documents at `/my-rent/`.
+- **Documents Vault**: Upload, view (inline PDF/image or download), and delete tenant documents (`Aadhaar Card`, `Rent Agreement`, `Photo`, `Police Verification`, `Other`) with 5 MB file validation.
+- **Expense Tracking & Financial Summary**: Track categorized expenses (`Maintenance`, `Water`, `Electricity`, `Cleaning`, `Repairs`, `Tax`, `Other`) with month/category/property filters, total collected, pending dues, expenses, and net profit cards.
+- **CSV Exports & Google Sheets Sync**:
+  - Export bills (`/export/bills/`) and filtered expenses (`/export/expenses/`) as UTF-8 CSVs.
+  - Optional asynchronous audit logging to Google Sheets via `GOOGLE_SHEET_ID` and `GOOGLE_SHEETS_CREDENTIALS_JSON` (or local `credentials.json`).
+- **Progressive Web App (PWA)**: Installable on mobile & desktop (`/manifest.webmanifest`, `/sw.js`, `/offline/`).
 
 ---
 
-## Tech stack
+## User Roles & Permissions
 
-- **Backend**: Django 5 / 6
-- **Database**: SQLite (default). PostgreSQL recommended for production.
-- **Frontend**: Bootstrap 5 + HTML
-- **Language**: Python 3.10+
+| Role | Account Setup | Access Level |
+| :--- | :--- | :--- |
+| **Owner / Admin** | `is_superuser=True` or `is_staff=True` (not in `View Only` group) | Full access to dashboard, billing, payments, expenses, tenant logins, document uploads/deletes, and `/admin/`. |
+| **View Only (Staff)** | `is_staff=False`, `is_superuser=False`, member of **`View Only`** group | Read-only access to Dashboard, Properties, Tenant Bills, Receipts, UPI QR, Expenses, Previous Tenants, Documents (View only), and CSV exports. All Add/Edit/Delete/Upload/Payment/WhatsApp actions and `/admin/` are blocked (`403` / login redirect). |
+| **Tenant** | Linked via `Tenant.user` (`is_staff=False`, `is_superuser=False`) | Restricted to `/my-rent/` plus their own receipts, UPI QR codes, and documents. |
+
+To add another **View Only** user from `/admin/`:
+1. Create a user under **Authentication and Authorization → Users** (keep **Staff status** and **Superuser status** unchecked).
+2. Add the user to the **`View Only`** group (created automatically by migration `0013_create_view_only_group`).
 
 ---
 
+## Tech Stack
 
-## Demo / Screenshots
+- **Backend**: Python 3.13+, Django 6.1, Gunicorn
+- **Database**: PostgreSQL (Neon recommended for production via `dj-database-url` & `psycopg`) / SQLite (local default when `DATABASE_URL` is unset)
+- **Static Files**: WhiteNoise (`CompressedStaticFilesStorage`)
+- **Frontend**: Bootstrap 5, Django Templates, PWA Service Worker
+- **Integrations**: `qrcode` + `pillow`, `gspread` + `google-auth`, Gemini API (`requests`)
+
+---
+
+## Screenshots
 
 | Dashboard | Add Expense |
 | :---: | :---: |
@@ -57,181 +86,159 @@ A lightweight Tenant & Rent Management web application built with Django — des
 | :---: |
 | ![Bill History](docs/screenshots/bill-history.png) |
 
-
-
-## Requirements
-
-- Python 3.10+
-- pip
-- virtualenv (recommended)
-- SQLite (default) or PostgreSQL for production
-- (Optional) Docker
-
-Add a `requirements.txt` by running:
-
-```bash
-python -m pip install --upgrade pip
-pip freeze > requirements.txt
-```
-
 ---
 
-## Quickstart (Desktop / Linux)
+## Local Quickstart (Linux / macOS / Windows)
 
-1. Clone
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/kbulbul026-coder/my-django-app.git
+   cd my-django-app
+   ```
 
-```bash
-git clone https://github.com/kbulbul026-coder/my-django-app.git
-cd my-django-app
-```
+2. **Create and activate a virtual environment**
+   ```bash
+   python -m venv venv
+   source venv/bin/activate   # On Windows: venv\Scripts\activate
+   ```
 
-2. Create and activate a virtual environment
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-```
+4. **Configure environment variables**
+   ```bash
+   cp .env.example .env
+   ```
+   For local development, set `DEBUG=True` in `.env` and leave `DATABASE_URL=` blank to use local `db.sqlite3`.
 
-3. Install dependencies
+5. **Run migrations and create an admin user**
+   ```bash
+   python manage.py migrate
+   python manage.py createsuperuser
+   ```
 
-```bash
-pip install -r requirements.txt
-```
-
-4. Create a `.env` (see [Environment variables](#environment-variables)) and run migrations
-
-```bash
-python manage.py migrate
-python manage.py createsuperuser
-```
-
-5. (Optional) Collect static files
-
-```bash
-python manage.py collectstatic --no-input
-```
-
-6. Run the development server
-
-```bash
-python manage.py runserver
-# or to bind to all interfaces:
-python manage.py runserver 0.0.0.0:8000
-```
-
-Visit http://127.0.0.1:8000
+6. **Start the development server**
+   ```bash
+   python manage.py runserver
+   ```
+   Open `http://127.0.0.1:8000` in your browser.
 
 ---
 
 ## Installation on Termux (Android)
 
-Note: Termux environment can differ from standard Linux. These steps are basic; you may need to adapt for dependencies that require compilation.
+1. **Update Termux and install system packages**
+   ```bash
+   pkg update && pkg upgrade -y
+   pkg install python git libpq -y
+   ```
+   *(Installing `libpq` allows `psycopg` to connect to Neon PostgreSQL directly from Termux.)*
 
-1. Update Termux & install required packages
+2. **Set up virtualenv and dependencies**
+   ```bash
+   python -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   ```
+   *(If `psycopg[binary]` does not have an Android wheel for your Python version, install pure-Python `psycopg>=3.2.0` which uses Termux's `libpq`.)*
 
-```bash
-pkg update && pkg upgrade -y
-pkg install python git -y
-termux-setup-storage   # allow storage access if you will serve static/uploads
-```
-
-2. Upgrade pip and create a virtualenv
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install virtualenv
-virtualenv venv
-source venv/bin/activate
-```
-
-3. Install project dependencies and run migrations
-
-```bash
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py createsuperuser
-```
-
-4. Run the app (bind to 0.0.0.0 to access from other devices on the same network)
-
-```bash
-python manage.py runserver 0.0.0.0:8000
-```
-
-Tips for Termux:
-
-- If you need system libraries (e.g., for Pillow or psycopg2), install build tools: `pkg install clang make openssl-dev libffi-dev zlib-dev` (only if required).
-- For persistent background serving, consider using `gunicorn` in a proper server/container rather than Termux for production.
+3. **Migrate & run**
+   ```bash
+   cp .env.example .env
+   # Set DEBUG=True in .env for local sqlite usage
+   python manage.py migrate
+   python manage.py createsuperuser
+   python manage.py runserver 0.0.0.0:8000
+   ```
 
 ---
 
-## Environment variables
+## Environment Variables
 
-Create a `.env` file (example):
+`config/settings.py` automatically loads `.env` in local development without overriding platform environment variables. See [`.env.example`](.env.example):
 
-```ini
-SECRET_KEY=your-secret-key
-DEBUG=True
-ALLOWED_HOSTS=localhost,127.0.0.1
-DATABASE_URL=sqlite:///db.sqlite3
-```
-
-Use django-environ or python-dotenv to load `.env` values in settings.
+| Variable | Description |
+| :--- | :--- |
+| `SECRET_KEY` | Django secret key (**required** when `DEBUG=False`; auto-generated in `render.yaml`). |
+| `DEBUG` | `True` for local dev, `False` for production. |
+| `ALLOWED_HOSTS` | Comma-separated hostnames (Render's `RENDER_EXTERNAL_HOSTNAME` is added automatically). |
+| `CSRF_TRUSTED_ORIGINS` | Comma-separated trusted origins (`https://<RENDER_EXTERNAL_HOSTNAME>` is added automatically). |
+| `DATABASE_URL` | PostgreSQL connection URL (e.g., Neon). Leave empty locally to use `db.sqlite3`. |
+| `UPI_ID` | Owner UPI ID for dynamic QR generation. |
+| `UPI_NAME` | Payee display name on UPI QR and receipts. |
+| `GEMINI_API_KEY` | *(Optional)* Google AI Studio key for AI-generated WhatsApp payment reminders. |
+| `GOOGLE_SHEET_ID` | *(Optional)* Google Sheet ID for audit logging. |
+| `GOOGLE_SHEETS_CREDENTIALS_JSON` | *(Optional)* Single-line JSON string of the Google service account credentials (used on Render). |
+| `GOOGLE_SHEETS_CREDENTIALS` | *(Optional)* Local path to `credentials.json` (default `credentials.json`). |
+| `DJANGO_SUPERUSER_USERNAME` / `EMAIL` / `PASSWORD` | *(Optional)* Auto-creates an initial superuser during `build.sh` on first deploy. Remove `DJANGO_SUPERUSER_PASSWORD` after first login. |
 
 ---
 
-## Docker
+## Deploying to Render + Neon (PostgreSQL)
 
-Add a `Dockerfile` and `docker-compose.yml` for reproducible deployments. Minimal example usage:
+This repo includes [`render.yaml`](render.yaml) (Render Blueprint) and [`build.sh`](build.sh) for one-click deployment:
+
+1. **Create a Neon Database**:
+   - Create a project at [neon.tech](https://neon.tech) and copy the direct `postgresql://...?sslmode=require` connection string.
+2. **Deploy via Render Blueprint**:
+   - On [render.com](https://render.com), go to **New + → Blueprint** and connect `kbulbul026-coder/my-django-app`.
+   - Render runs `./build.sh` (`pip install`, `collectstatic`, `migrate`, optional superuser creation) and starts `gunicorn config.wsgi:application`.
+   - Fill in `DATABASE_URL`, `UPI_ID`, `UPI_NAME`, and optional integration keys (`GEMINI_API_KEY`, `GOOGLE_SHEET_ID`, `GOOGLE_SHEETS_CREDENTIALS_JSON`).
+
+> **Note on Media Uploads**: Render's free instance disk is ephemeral, so uploaded `TenantDocument` files do not persist across service restarts unless external object storage (e.g., S3/Cloudinary/R2) is configured.
+
+---
+
+## Migrating Local SQLite Data to Neon
+
+To copy existing local data into a fresh Neon database:
 
 ```bash
-docker-compose up --build
+python manage.py dumpdata rental auth.user --natural-foreign --indent 2 -o backup.json
+DATABASE_URL="postgresql://..." python manage.py migrate
+DATABASE_URL="postgresql://..." python manage.py loaddata backup.json
+rm -f backup.json
 ```
-
-If you'd like, I can add sample Docker files to the repo.
 
 ---
 
 ## Testing
 
-Run tests with:
+Run the test suite (covers auth/security, billing & payments, move-out/reactivate, tenant portal, View Only role, PWA endpoints, and Google Sheets config):
 
 ```bash
 python manage.py test
 ```
 
-Add CI (GitHub Actions) to run tests and linting on push/PR.
+---
+
+## Project Structure
+
+```text
+├── build.sh                  # Render build script (install, collectstatic, migrate)
+├── render.yaml               # Render Blueprint service & env var definition
+├── requirements.txt          # Python dependencies
+├── .env.example              # Environment variable template
+├── config/
+│   ├── settings.py           # Env-driven Django settings (SQLite/Neon, WhiteNoise, security)
+│   └── urls.py               # Root URL routing & auth endpoints
+└── rental/
+    ├── models.py             # Property, Tenant, RentRecord, Payment, Expense, TenantDocument
+    ├── roles.py              # Owner vs View Only role helpers
+    ├── context_processors.py # Exposes is_owner, is_viewer, can_view_rental to templates
+    ├── views.py              # Views, CSV exports, UPI QR, PWA endpoints
+    ├── ai_helpers.py         # Gemini WhatsApp reminder helper
+    ├── sheets_helper.py      # Async Google Sheets logger
+    ├── urls.py               # App URL routes
+    ├── migrations/           # Schema & View Only group migrations (0001–0013)
+    ├── static/rental/icons/  # PWA icons (192x192, 512x512)
+    └── templates/            # Bootstrap 5 templates & PWA service worker/offline page
+```
 
 ---
 
-## Deployment notes
+## Maintainer
 
-- Use PostgreSQL in production and set proper DB env vars.
-- Use Gunicorn + Nginx for serving static files and production traffic.
-- Ensure DEBUG=False, configure ALLOWED_HOSTS, and set secure SECRET_KEY in env vars.
-- Configure HTTPS (Let's Encrypt) when exposing to the public web.
-
----
-
-## Contribution
-
-Contributions are welcome:
-
-1. Fork the repo.
-2. Create a feature branch: `git checkout -b feat/your-feature`.
-3. Add tests and run them.
-4. Open a PR describing your change.
-
-Consider adding a CONTRIBUTING.md for detailed guidelines.
-
----
-
-## License
-
-This project is provided under the MIT License. See `LICENSE` for details.
-
----
-
-## Contact
-
-Maintainer: K. Bulbul (kbulbul026-coder) — open issues or PRs on GitHub.
+**K. Bulbul** (`kbulbul026-coder`) — open issues or pull requests on GitHub.
