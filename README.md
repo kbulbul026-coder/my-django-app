@@ -198,12 +198,10 @@ This repo includes [`render.yaml`](render.yaml) (Render Blueprint) and [`build.s
 
 The repository includes an official **Trusted Web Activity (TWA)** Android wrapper project in [`android_twa/`](android_twa/) (`applicationId: com.kbulbul.kirayaapp`) and an automated GitHub Actions build workflow in [`.github/workflows/android-build.yml`](.github/workflows/android-build.yml).
 
-### 1. Download Test APK from GitHub Actions
-1. Open **Actions → Build Android APK & AAB (Play Store TWA)** in GitHub (you can also trigger it manually via **Run workflow**).
-2. Open the latest successful workflow run and download from **Artifacts**:
-   - **`kiraya-app-debug-apk`** (`app-debug.apk`) — ready to install directly on Android phones for testing.
-   - **`kiraya-app-release-apk`** (`app-release.apk`) — release-minified APK.
-   - **`kiraya-app-playstore-aab`** (`app-release.aab`) — Android App Bundle for Google Play Console.
+### 1. Download Direct APK (GitHub Releases or Actions)
+- **GitHub Releases (Fastest)**: Download the latest APK directly from [**Releases**](https://github.com/kbulbul026-coder/my-django-app/releases) (`kiraya-management-v*.apk`).
+- **Automated Updates on New Versions**: Whenever a version tag (e.g., `git tag v1.0.1 && git push origin v1.0.1`) is pushed or **Run workflow** is triggered with a `release_tag`, GitHub Actions automatically builds and attaches the updated `.apk` and `.aab` to GitHub Releases.
+- **GitHub Actions Artifacts**: Every build under **Actions → Build Android APK & AAB (Play Store TWA)** also provides `kiraya-app-debug-apk`, `kiraya-app-release-apk`, and `kiraya-app-playstore-aab`.
 
 ### 2. Preparing a Signed `.aab` for Google Play Store
 Before uploading `.aab` to Google Play Console, configure a permanent release upload keystore in **GitHub Repository → Settings → Secrets and variables → Actions**:
