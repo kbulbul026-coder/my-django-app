@@ -65,10 +65,10 @@ To add another **View Only** user from `/admin/`:
 
 ## Tech Stack
 
-- **Backend**: Python 3.13+, Django 6.1, Gunicorn
+- **Backend**: Python 3.13+, Django 6.1, Django REST Framework, SimpleJWT, Gunicorn
 - **Database**: PostgreSQL (Neon recommended for production via `dj-database-url` & `psycopg`) / SQLite (local default when `DATABASE_URL` is unset)
 - **Static Files**: WhiteNoise (`CompressedStaticFilesStorage`)
-- **Frontend**: Bootstrap 5, Django Templates, PWA Service Worker
+- **Frontend**: Bootstrap 5, Django Templates, PWA Service Worker, Flutter Mobile App (`flutter_app/`)
 - **Integrations**: `qrcode` + `pillow`, `gspread` + `google-auth`, Gemini API (`requests`)
 
 ---
@@ -176,6 +176,7 @@ To add another **View Only** user from `/admin/`:
 | `DJANGO_SUPERUSER_USERNAME` / `EMAIL` / `PASSWORD` | *(Optional)* Auto-creates an initial superuser during `build.sh` on first deploy. Remove `DJANGO_SUPERUSER_PASSWORD` after first login. |
 | `ANDROID_PACKAGE_NAME` | *(Optional)* Android TWA application ID served in `/.well-known/assetlinks.json` (default `com.kbulbul.kirayaapp`). |
 | `ANDROID_ASSETLINKS_SHA256` | *(Optional)* Comma-separated SHA-256 signing certificate fingerprints for Play Store TWA domain verification. |
+| `CORS_ALLOWED_ORIGINS` | *(Optional)* Comma-separated origins allowed for API requests (e.g., Flutter Web). |
 
 ---
 
@@ -254,12 +255,15 @@ python manage.py test
 ├── render.yaml               # Render Blueprint service & env var definition
 ├── requirements.txt          # Python dependencies
 ├── .env.example              # Environment variable template
-├── .github/workflows/        # GitHub Actions APK & Play Store AAB build workflow
+├── .github/workflows/        # GitHub Actions TWA & Flutter APK build workflows
 ├── android_twa/              # Android Trusted Web Activity (TWA) Gradle project
+├── flutter_app/              # Native Flutter app (Owner, View Only & Tenant Portal)
 ├── config/
-│   ├── settings.py           # Env-driven Django settings (SQLite/Neon, WhiteNoise, security)
-│   └── urls.py               # Root URL routing & auth endpoints
+│   ├── settings.py           # Env-driven Django settings (SQLite/Neon, WhiteNoise, DRF/JWT, security)
+│   └── urls.py               # Root URL routing, auth & /api/ endpoints
 └── rental/
+    ├── api/                  # DRF + SimpleJWT REST API (permissions, serializers, views, urls)
+    ├── services.py           # Shared domain logic for web views and REST API
     ├── models.py             # Property, Tenant, RentRecord, Payment, Expense, TenantDocument
     ├── roles.py              # Owner vs View Only role helpers
     ├── context_processors.py # Exposes is_owner, is_viewer, can_view_rental to templates
