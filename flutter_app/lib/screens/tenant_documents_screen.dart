@@ -63,8 +63,8 @@ class _TenantDocumentsScreenState extends State<TenantDocumentsScreen> {
   }
 
   Future<void> _pickAndUpload({required bool useCamera}) async {
-    String? filename;
-    Uint8List? bytes;
+    late final String filename;
+    late final Uint8List bytes;
 
     try {
       if (useCamera) {
@@ -90,7 +90,7 @@ class _TenantDocumentsScreenState extends State<TenantDocumentsScreen> {
     }
 
     if (!mounted) return;
-    if (bytes == null || filename.isEmpty) {
+    if (bytes.isEmpty || filename.isEmpty) {
       showAppSnackBar(context, 'Could not read selected file.', isError: true);
       return;
     }
