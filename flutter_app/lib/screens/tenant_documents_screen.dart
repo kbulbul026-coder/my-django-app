@@ -76,15 +76,13 @@ class _TenantDocumentsScreenState extends State<TenantDocumentsScreen> {
         filename = picked.name;
         bytes = await picked.readAsBytes();
       } else {
-        final result = await FilePicker.platform.pickFiles(
+        final pickedFile = await FilePicker.pickFile(
           type: FileType.custom,
-          allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
-          withData: true,
+          allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
         );
-        if (result == null || result.files.isEmpty) return;
-        final f = result.files.first;
-        filename = f.name;
-        bytes = f.bytes;
+        if (pickedFile == null) return;
+        filename = pickedFile.name;
+        bytes = await pickedFile.readAsBytes();
       }
     } catch (e) {
       if (mounted) showAppSnackBar(context, 'File pick failed: $e', isError: true);
