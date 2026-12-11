@@ -103,7 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int>(
-                  value: selectedPropId,
+                  initialValue: selectedPropId,
                   decoration: const InputDecoration(labelText: 'Property'),
                   items: properties
                       .map((p) => DropdownMenuItem(
@@ -330,7 +330,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _statusFilter,
+                    initialValue: _statusFilter,
                     decoration: const InputDecoration(
                       labelText: 'Status',
                       border: OutlineInputBorder(),
@@ -352,7 +352,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _propertyFilter,
+                    initialValue: _propertyFilter,
                     decoration: const InputDecoration(
                       labelText: 'Property',
                       border: OutlineInputBorder(),

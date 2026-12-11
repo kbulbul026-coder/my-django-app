@@ -91,7 +91,8 @@ class _TenantDocumentsScreenState extends State<TenantDocumentsScreen> {
       return;
     }
 
-    if (bytes == null || filename.isEmpty || !mounted) {
+    if (!mounted) return;
+    if (bytes == null || filename.isEmpty) {
       showAppSnackBar(context, 'Could not read selected file.', isError: true);
       return;
     }
@@ -109,7 +110,7 @@ class _TenantDocumentsScreenState extends State<TenantDocumentsScreen> {
             Text('File: $filename', style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: selectedType,
+              initialValue: selectedType,
               decoration: const InputDecoration(labelText: 'Document Type'),
               items: _docTypes
                   .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))

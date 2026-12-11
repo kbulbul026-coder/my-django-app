@@ -158,7 +158,7 @@ class _TenantBillsScreenState extends State<TenantBillsScreen> {
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: method,
+                initialValue: method,
                 decoration: const InputDecoration(labelText: 'Payment Method'),
                 items: const [
                   DropdownMenuItem(value: 'CASH', child: Text('Cash')),
@@ -295,7 +295,7 @@ class _TenantBillsScreenState extends State<TenantBillsScreen> {
               TextField(controller: phoneCtrl, decoration: const InputDecoration(labelText: 'Phone')),
               const SizedBox(height: 8),
               DropdownButtonFormField<int>(
-                value: selectedProp,
+                initialValue: selectedProp,
                 decoration: const InputDecoration(labelText: 'Property'),
                 items: props
                     .map((p) => DropdownMenuItem(value: p.id, child: Text(p.propertyName)))
@@ -464,6 +464,8 @@ class _TenantBillsScreenState extends State<TenantBillsScreen> {
                     );
                     if (dialogCtx.mounted) {
                       Navigator.pop(dialogCtx);
+                    }
+                    if (mounted) {
                       showAppSnackBar(context, (res['detail'] ?? 'Updated').toString());
                     }
                   } catch (e) {
@@ -481,6 +483,8 @@ class _TenantBillsScreenState extends State<TenantBillsScreen> {
                     );
                     if (dialogCtx.mounted) {
                       Navigator.pop(dialogCtx);
+                    }
+                    if (mounted) {
                       showAppSnackBar(context, (res['detail'] ?? 'Unlinked').toString());
                     }
                   } catch (e) {
@@ -505,6 +509,8 @@ class _TenantBillsScreenState extends State<TenantBillsScreen> {
                 );
                 if (dialogCtx.mounted) {
                   Navigator.pop(dialogCtx);
+                }
+                if (mounted) {
                   showAppSnackBar(context, (res['detail'] ?? 'Saved').toString());
                 }
               } catch (e) {

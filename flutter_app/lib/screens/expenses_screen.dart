@@ -111,7 +111,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: category,
+                  initialValue: category,
                   decoration: const InputDecoration(labelText: 'Category'),
                   items: _categories
                       .map((c) => DropdownMenuItem(value: c.key, child: Text(c.value)))
@@ -122,7 +122,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int?>(
-                  value: propertyId,
+                  initialValue: propertyId,
                   decoration: const InputDecoration(labelText: 'Property'),
                   items: [
                     const DropdownMenuItem<int?>(value: null, child: Text('Common')),
@@ -133,7 +133,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: method,
+                  initialValue: method,
                   decoration: const InputDecoration(labelText: 'Payment Method'),
                   items: const [
                     DropdownMenuItem(value: 'CASH', child: Text('Cash')),
@@ -265,7 +265,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    value: _categoryFilter,
+                    initialValue: _categoryFilter,
                     decoration: const InputDecoration(
                       labelText: 'Category',
                       border: OutlineInputBorder(),
