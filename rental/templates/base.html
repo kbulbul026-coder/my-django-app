@@ -43,6 +43,9 @@
             {% else %}
                 <a href="{% url 'tenant_portal' %}" class="btn btn-outline-light btn-sm">My Rent</a>
             {% endif %}
+            {% if flutter_apk_url %}
+                <a href="{{ flutter_apk_url }}" target="_blank" rel="noopener" class="btn btn-info btn-sm text-dark fw-semibold">Download App (APK)</a>
+            {% endif %}
             <button id="pwa-install-btn" type="button" class="btn btn-success btn-sm d-none">Install App</button>
             <form method="post" action="{% url 'logout' %}" class="d-inline">
                 {% csrf_token %}

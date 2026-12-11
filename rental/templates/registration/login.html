@@ -28,6 +28,14 @@
                 {% endif %}
                 <button type="submit" class="btn btn-primary w-100">Login</button>
             </form>
+            {% if flutter_apk_url %}
+                <div class="alert alert-light border mt-3 mb-0 text-center">
+                    <div class="small text-muted mb-2">बेहतर मोबाइल अनुभव के लिए Android ऐप डाउनलोड करें</div>
+                    <a href="{{ flutter_apk_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm w-100 fw-semibold">
+                        Download Flutter App (APK)
+                    </a>
+                </div>
+            {% endif %}
             <div class="text-center mt-3">
                 <a href="{% url 'privacy_policy' %}" class="small text-muted text-decoration-none">Privacy Policy</a>
             </div>

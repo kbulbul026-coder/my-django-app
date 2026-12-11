@@ -593,6 +593,9 @@ class PwaEndpointsTests(TestCase):
         self.assertContains(login_resp, reverse('pwa_manifest'))
         self.assertContains(login_resp, reverse('pwa_sw'))
         self.assertContains(login_resp, reverse('privacy_policy'))
+        with override_settings(FLUTTER_APK_URL='https://example.com/kiraya.apk'):
+            apk_login_resp = self.client.get(reverse('login'))
+            self.assertContains(apk_login_resp, 'https://example.com/kiraya.apk')
 
     def test_assetlinks_and_privacy_policy_endpoints(self):
         empty_resp = self.client.get(reverse('assetlinks_json'))
