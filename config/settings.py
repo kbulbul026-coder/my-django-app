@@ -266,5 +266,5 @@ CORS_ALLOW_ALL_ORIGINS = DEBUG and not CORS_ALLOWED_ORIGINS
 
 FLUTTER_APK_URL = os.environ.get(
     'FLUTTER_APK_URL',
-    'https://github.com/kbulbul026-coder/my-django-app/releases/download/flutter-v1.0.0/kiraya-flutter-v1.0.0.apk',
+    'https://github.com/kbulbul026-coder/my-django-app/releases/download/flutter-v1.0.1/kiraya-flutter-v1.0.1.apk',
 ).strip()
