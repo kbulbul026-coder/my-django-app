@@ -63,12 +63,22 @@ jobs:
       - name: Prepare Release Keystore (if configured)
         id: keystore
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release-keystore.jks
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+              echo "::error::KEYSTORE_PASSWORD and KEY_ALIAS must be set when KEYSTORE_BASE64 is configured."
+              exit 1
+            fi
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > /tmp/release-keystore.jks
+            keytool -list -keystore /tmp/release-keystore.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" >/dev/null
             echo "has_release_key=true" >> "$GITHUB_OUTPUT"
             echo "KEYSTORE_FILE=/tmp/release-keystore.jks" >> "$GITHUB_ENV"
+          elif [ -n "${{ steps.meta.outputs.release_tag }}" ]; then
+            echo "::error::Refusing to publish release ${{ steps.meta.outputs.release_tag }} without KEYSTORE_BASE64 secret."
+            exit 1
           else
             echo "has_release_key=false" >> "$GITHUB_OUTPUT"
           fi
@@ -76,15 +86,15 @@ jobs:
       - name: Build Debug APK, Release APK, and Play Store AAB
         env:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleDebug assembleRelease bundleRelease
 
       - name: Write Signing & Asset Links Summary
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           {
             echo "## Android Build Ready"
@@ -100,7 +110,7 @@ jobs:
               echo "### Render \`ANDROID_ASSETLINKS_SHA256\` Fingerprint"
               echo "\`$SHA256\`"
             else
-              echo "> **Note:** Signed with a temporary debug key because \`ANDROID_KEYSTORE_BASE64\` secret is not set yet. Use **Debug/Release APK** for phone testing; set Play Store keystore secrets before uploading the \`.aab\` to Google Play Console."
+              echo "> **Note:** Signed with a temporary debug key because \`KEYSTORE_BASE64\` secret is not set yet. Use **Debug/Release APK** for phone testing; set Play Store keystore secrets before uploading the \`.aab\` to Google Play Console."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -137,3 +147,7 @@ jobs:
           else
             gh release create "$TAG" "/tmp/kiraya-management-${TAG}.apk" "/tmp/kiraya-management-${TAG}-release.apk" "/tmp/kiraya-management-${TAG}.aab" --title "किराया प्रबंधन ${TAG}" --notes "$NOTES"
           fi
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f /tmp/release-keystore.jks
